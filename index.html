@@ -32,22 +32,178 @@
     <h2>Project Chapters</h2>
     <div class="product_container">
         <div class="about_me">
-            <a href="https://dakcc.github.io/about_me">About Me</a>
+            <a href="about_me.html">About Me</a>
         </div>
         <div class="product">
-            <a href="https://dakcc.github.io/3d_models">3D Models/ Prints</a>
+            <a href="3d_models.html">3D Models/ Prints</a>
         </div>
         <div class="product">
-            <a href="https://dakcc.github.io/digital_designs">Digital Designs</a>
+            <a href="digital_designs.html">Digital Designs</a>
         </div>
         <div class="product">
-            <a href="https://dakcc.github.io/software">Software</a>
+            <a href="software.html">Software</a>
         </div>
         <div class="product">
-            <a href="https://dakcc.github.io/physical_builds">Physical Builds</a>
+            <a href="physical_builds.html">Physical Builds</a>
         </div>
         <div class="product">
-            <a href="https://dakcc.github.io/phone_cases">Phone Cases</a>
+            <a href="phone_cases.html">Phone Cases</a>
         </div>
     </div>
 </div>
+<script>
+// Fans the 3 newest project images into each chapter box.
+// It reads every chapter page, so new projects show up here on their own.
+// Backup list, used when the pages can't be read (e.g. opening this file from your computer)
+const savedPicks = {
+    "3d_models.html": ["id4_remote_holder.jpg", "hitch cover 2.jpg", "roach.jpg"],
+    "digital_designs.html": ["dd1.0.png", "dd2.png", "dd2.1.jpg"],
+    "software.html": ["app2.png"],
+    "physical_builds.html": ["VMSPBM 1.jpg", "linklite cool.jpg", "bot2.png"],
+    "phone_cases.html": ["Gen3.jpg", "Phone_Case2.1Normal.png", "Phone_Case2.0.png"]
+};
+
+document.querySelectorAll('.product').forEach(async (card) => {
+    const page = card.querySelector('a').getAttribute('href');
+    let picks = savedPicks[page] || [];
+    try {
+        const response = await fetch(page, { cache: 'no-cache' });
+        if (!response.ok) throw new Error(response.status);
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+
+        // Each .description belongs to the .image blocks just before it
+        const projects = [];
+        doc.querySelectorAll('.display_container').forEach((box) => {
+            let images = [];
+            [...box.children].forEach((child) => {
+                if (child.classList.contains('image')) {
+                    images.push(...[...child.querySelectorAll('img')].map((img) => img.getAttribute('src')));
+                } else if (child.classList.contains('description')) {
+                    const date = child.querySelector('.date');
+                    const [m, d, y] = date ? date.textContent.trim().split('/').map(Number) : [1, 1, 0];
+                    if (images.length) projects.push({ time: new Date(2000 + y, m - 1, d).getTime(), images });
+                    images = [];
+                }
+            });
+        });
+        projects.sort((a, b) => b.time - a.time);
+
+        // One image from each of the newest projects, then extras if there are fewer than 3
+        const newest = [
+            ...projects.map((p) => p.images[0]),
+            ...projects.flatMap((p) => p.images.slice(1))
+        ].slice(0, 3);
+        if (newest.length) picks = newest;
+    } catch (error) {
+        // Keep the backup list
+    }
+    if (picks.length) {
+        // Newest goes in the middle, on top
+        const spots = { 1: ['mid'], 2: ['mid', 'left'], 3: ['mid', 'left', 'right'] }[picks.length];
+        const fan = document.createElement('div');
+        fan.className = 'fan';
+        fan.setAttribute('aria-hidden', 'true');
+        picks.forEach((src, i) => {
+            const img = document.createElement('img');
+            img.className = spots[i];
+            img.alt = '';
+            img.src = src;
+            img.onerror = () => img.remove();
+            fan.appendChild(img);
+        });
+        card.appendChild(fan);
+    }
+});
+</script>
+<script>
+// Greeting: types, deletes and swaps messages, then settles back on the first one
+(() => {
+    const title = document.querySelector('.greet b');
+    if (!title || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const greeting = title.textContent.trim();
+    title.parentElement.setAttribute('aria-label', greeting);
+
+    const TYPE = 100, DELETE = 50;   // milliseconds per letter
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+    // Lay out the whole message with its letters hidden, so nothing shifts as it types
+    const prepare = (text) => {
+        title.textContent = '';
+        return [...text].map((character) => {
+            const span = document.createElement('span');
+            span.textContent = character;
+            span.className = 'letter';
+            span.setAttribute('aria-hidden', 'true');
+            title.appendChild(span);
+            return span;
+        });
+    };
+
+    // Shows the first "count" letters and puts the cursor after them
+    const show = (letters, count) => {
+        letters.forEach((span, i) => {
+            span.classList.toggle('shown', i < count);
+            span.classList.toggle('cursor', i === count - 1);
+            span.classList.toggle('cursor-start', count === 0 && i === 0);
+        });
+    };
+
+    const type = async (text) => {
+        const letters = prepare(text);
+        for (let n = 0; n <= letters.length; n++) {
+            show(letters, n);
+            await wait(TYPE);
+        }
+        return letters;
+    };
+
+    const erase = async (letters) => {
+        for (let n = letters.length - 1; n >= 0; n--) {
+            show(letters, n);
+            await wait(DELETE);
+        }
+    };
+
+    (async () => {
+        let letters = await type(greeting);
+        await wait(5000);
+        await erase(letters);
+
+        letters = await type('You seem a bit stuck.');
+        await wait(1000);
+        await erase(letters);
+
+        letters = await type('Click "About Me" as a start!');
+        await wait(3000);
+        await erase(letters);
+
+        letters = await type(greeting);
+        await wait(2000);
+        await erase(letters);
+
+        letters = await type('Why are you still here?');
+        await wait(1000);
+        await erase(letters);
+
+        letters = await type('I have nothing else to say.');
+        await wait(3000);
+        await erase(letters);
+
+        letters = await type('Ok, you got me...');
+        await wait(1000);
+        await erase(letters);
+
+        letters = await type('Here is a joke:');
+        await wait(1000);
+        await erase(letters);
+
+        letters = await type('How do you keep a curious person in suspense?');
+        await wait(3000);
+        await erase(letters);
+
+    })();
+})();
+</script>
+</body>
+</html>
