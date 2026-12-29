@@ -178,30 +178,7 @@ document.querySelectorAll('.product').forEach(async (card) => {
         await wait(3000);
         await erase(letters);
 
-        letters = await type(greeting);
-        await wait(2000);
-        await erase(letters);
-
-        letters = await type('Why are you still here?');
-        await wait(1000);
-        await erase(letters);
-
-        letters = await type('I have nothing else to say.');
-        await wait(3000);
-        await erase(letters);
-
-        letters = await type('Ok, you got me...');
-        await wait(1000);
-        await erase(letters);
-
-        letters = await type('Here is a joke:');
-        await wait(1000);
-        await erase(letters);
-
-        letters = await type('How do you keep a curious person in suspense?');
-        await wait(3000);
-        await erase(letters);
-
+        await type(greeting);
     })();
 })();
 </script>
